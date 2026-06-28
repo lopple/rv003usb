@@ -268,7 +268,10 @@ int main()
 	// localpad set to 0 disables timeout
 	// localpad counting down to 0 is used for executing code from scratchpad
 	int32_t localpad = 0;
-	if( !(RCC->RSTSCKR & (1 << 28)) ) boot_usercode();
+	// Stay in BOOT only for a software reset that explicitly selected BOOT.
+	// boot_usercode() clears STATR bit 14 before resetting, so -b can return
+	// to USER even though it also uses a software reset.
+	if( !((RCC->RSTSCKR & (1 << 28)) && (FLASH->STATR & (1 << 14))) ) boot_usercode();
 	while(1)
 	{
 #if !(BOOTLOADER_TIMEOUT_PWR == 0)
