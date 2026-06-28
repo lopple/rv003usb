@@ -417,7 +417,9 @@ void usb_pid_handle_data( uint32_t this_token, uint8_t * data, uint32_t which_da
 			else if( s->wRequestTypeLSBRequestMSB == 0x0921 )
 			{
 				// Class write request.
-				e->max_len = SCRATCHPAD_SIZE;
+				uint32_t wlen = s->wLength;
+				if( wlen > sizeof(scratchpad) ) wlen = SCRATCHPAD_SIZE;
+				e->max_len = wlen;
 				runwordpad = 1; //request stoppage.
 				e->opaque = scratchpad;
 			}
