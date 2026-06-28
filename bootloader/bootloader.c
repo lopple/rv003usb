@@ -40,7 +40,7 @@
 
 // Timeout for bootloader after power-up, set to 0 to stay in bootloader forever
 // 75ms per unit; 67 ~= 5s
-#define BOOTLOADER_TIMEOUT_PWR 67
+#define BOOTLOADER_TIMEOUT_PWR 0
 
 // Timeout (reset) for bootloader once USB Host is detected, set to 0 to stay in bootloader forever
 // 75ms per unit; 0 costs 28 Bytes, >0 costs 48 Bytes; Comment out if not used
@@ -267,7 +267,8 @@ int main()
 	// localpad transitioning from -1 to 0 boots user code
 	// localpad set to 0 disables timeout
 	// localpad counting down to 0 is used for executing code from scratchpad
-	int32_t localpad = BOOTLOADER_TIMEOUT_BASE * BOOTLOADER_TIMEOUT_PWR;
+	int32_t localpad = 0;
+	if( !(RCC->RSTSCKR & (1 << 28)) ) boot_usercode();
 	while(1)
 	{
 #if !(BOOTLOADER_TIMEOUT_PWR == 0)
