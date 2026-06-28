@@ -53,16 +53,8 @@ static const uint8_t special_hid_desc[] = {
   HID_USAGE      ( 0xff ), // Needed?
   HID_REPORT_SIZE ( 8 ),
   HID_COLLECTION ( HID_COLLECTION_APPLICATION ),
-    HID_REPORT_COUNT ( 7 ),
-    HID_REPORT_ID    ( 0xa8 )
-    HID_USAGE        ( 0xff ),
-    HID_FEATURE      ( HID_DATA | HID_ARRAY | HID_ABSOLUTE ),
     HID_REPORT_COUNT ( 127 ),
     HID_REPORT_ID    ( 0xaa )
-    HID_USAGE        ( 0xff ),
-    HID_FEATURE      ( HID_DATA | HID_ARRAY | HID_ABSOLUTE ),
-    HID_REPORT_COUNT_N ( 1024+127, 2 ),
-    HID_REPORT_ID    ( 0xab )
     HID_USAGE        ( 0xff ),
     HID_FEATURE      ( HID_DATA | HID_ARRAY | HID_ABSOLUTE ),
   HID_COLLECTION_END
@@ -73,7 +65,7 @@ static const uint8_t config_descriptor[] = {  //Mostly stolen from a USB mouse I
 	// configuration descriptor, USB spec 9.6.3, page 264-266, Table 9-10
 	9, 					// bLength;
 	2,					// bDescriptorType;
-	0x22, 0x00,			// wTotalLength  	
+	0x1b, 0x00,			// wTotalLength  	
 
 	//34, 0x00, //for just the one descriptor
 	
@@ -89,7 +81,7 @@ static const uint8_t config_descriptor[] = {  //Mostly stolen from a USB mouse I
 	4,					// bDescriptorType
 	0,			// bInterfaceNumber (unused, would normally be used for HID)
 	0,					// bAlternateSetting
-	1,					// bNumEndpoints
+	0,					// bNumEndpoints
 	0x03,					// bInterfaceClass (0x03 = HID)
 	0x00,					// bInterfaceSubClass
 	0xff,					// bInterfaceProtocol
@@ -102,13 +94,6 @@ static const uint8_t config_descriptor[] = {  //Mostly stolen from a USB mouse I
 	0x01, //Num descriptors
 	0x22, //DescriptorType[0] (HID)
 	sizeof(special_hid_desc), 0x00, //Descriptor length XXX This looks wrong!!!
-
-	7, //endpoint descriptor (For endpoint 1)
-	0x05, //Endpoint Descriptor (Must be 5)
-	0x81, //Endpoint Address
-	0x03, //Attributes
-	0x08,	0x00, //Size
-	0xff, //Interval
 };
 
 
