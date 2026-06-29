@@ -778,24 +778,47 @@ usb_send_data:
 	// ASAP: Turn the bus around and send our preamble + token.
 	c.lw a4, CFGLR_OFFSET(a5)
 
+	// This bootloader is built for the normal rv003usb CH32V003 wiring
+	// (D+ = PD3, D- = PD4). For that case, spell the GPIO constants as fixed
+	// instructions so the send path keeps the same layout across GCC versions.
+	// The generic li form remains available for other pin assignments.
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui s1, 0xfff01
+	c.addi s1, -1
+#else
 	li s1, ~((0b1111<<(USB_PIN_DP*4)) | (0b1111<<(USB_PIN_DM*4)))
+#endif
 	and a4, s1, a4
 
 	// Convert D+/D- into 2MHz outputs
 #if RV003USB_USE_CH32V003_TIMING
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui s1, 0x22
+#else
 	li s1, ((0b0010<<(USB_PIN_DP*4)) | (0b0010<<(USB_PIN_DM*4)))
+#endif
 #else
 	li s1, ((0b0001<<(USB_PIN_DP*4)) | (0b0001<<(USB_PIN_DM*4)))
 #endif
 	or a4, s1, a4
 
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui s1, 0x100
+	c.addi s1, 8
+#else
 	li s1, (1<<USB_PIN_DP) | (1<<(USB_PIN_DM+16))
+#endif
 	c.sw s1, BSHR_OFFSET(a5)
 
 	//00: Universal push-pull output mode
 	c.sw a4, CFGLR_OFFSET(a5)
 
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui t1, 0x180
+	c.addi t1, 24
+#else
 	li t1, (1<<USB_PIN_DP) | (1<<(USB_PIN_DM+16)) | (1<<USB_PIN_DM) | (1<<(USB_PIN_DP+16));
+#endif
 
 	SAVE_DEBUG_MARKER( 8 )
 
@@ -1022,15 +1045,29 @@ no_really_done_sending_data:
 
 	nx6p3delay( 7, a3 );
 
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui s1, 0x80
+	c.addi s1, 16
+#else
 	li s1, (1<<(USB_PIN_DM)) | (1<<(USB_PIN_DP+16))
+#endif
 	c.sw s1, BSHR_OFFSET(a5)
 
 	lw s1, CFGLR_OFFSET(a5)
 	// Convert D+/D- into inputs.
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui a3, 0xfffcd
+	c.addi a3, -1
+#else
 	li a3, ~((0b11<<(USB_PIN_DP*4)) | (0b11<<(USB_PIN_DM*4)))
+#endif
 	and s1, a3, s1
 	// 01: Floating input mode.
+#if USB_PIN_DP == 3 && USB_PIN_DM == 4
+	lui a3, 0x44
+#else
 	li a3, ((0b01<<(USB_PIN_DP*4+2)) | (0b01<<(USB_PIN_DM*4+2)))
+#endif
 	or s1, a3, s1
 	sw s1, CFGLR_OFFSET(a5)
 
