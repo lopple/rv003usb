@@ -213,8 +213,14 @@ packet_type_loop:
 	// TODO: Maybe we could further sync bits here instead of take up time?
 	// I.e. can we do what we're doing above, here, and take less time, but sync
 	// up when possible.
-	li a3, 0xffff // Starting CRC of 0.   Because USB doesn't respect reverse CRCing.
-	li a4, 0xa001
+	// Keep these timing-sensitive constants as explicit instructions. WCH GCC 8.2.0
+	// and newer GCC can expand li pseudo-ops differently, changing instruction
+	// length/alignment in code that is timed by cycles. The repeated c.lui/addi
+	// sequences below intentionally preserve one known layout across toolchains.
+	c.lui a3, 0x10 // Starting CRC of 0.   Because USB doesn't respect reverse CRCing.
+	c.addi a3, -1
+	c.lui a4, 0xa
+	c.addi a4, 1
 	addi  t2, sp, DATA_PTR_OFFSET //rv003usb_internal_data
 	la  t0, 0x80
 #if defined(CH32V00x) && CH32V00x
@@ -516,7 +522,8 @@ yes_check_tokens:
 
 	// CRC is nonzero. (Good for Data packets)
 crc_for_tokens_would_be_bad_maybe_data:
-	li s0, 0xb001  // UGH: You can't use the CRC16 in reverse :(
+	c.lui s0, 0xb  // UGH: You can't use the CRC16 in reverse :(
+	c.addi s0, 1
 	c.sub a3, s0
 	c.bnez a3, done_usb_message_in
 	// Good CRC!!
@@ -682,19 +689,23 @@ handle_se0_keepalive:
 	c.sub a2, a1
 	c.sw a2, DELTA_SE0_OFFSET(a4) //record delta_se0_cyccount
 
-	li a1, 48000
+	c.lui a1, 0xc
+	addi a1, a1, -1152
 	c.sub a2, a1
 	// This is our deviance from 48MHz.
 
 	// Make sure we aren't in left field.
-	li a5, 4000
+	c.lui a5, 0x1
+	addi a5, a5, -96
 #if !defined(CH32V00x) || !CH32V00x
 	bge a2, a5, ret_from_se0
-	li a5, -4000
+	c.lui a5, 0xfffff
+	addi a5, a5, 96
 	blt a2, a5, ret_from_se0
 #else
 	bge a2, a5, 1f
-	li a5, -4000
+	c.lui a5, 0xfffff
+	addi a5, a5, 96
 	blt a2, a5, 1f
 #endif
 
@@ -781,8 +792,10 @@ usb_send_data:
 	li t0, 0x0000
 	VOOXDELAY
 	c.bnez a2, done_poly_check
-	li t0, 0xa001
-	li a2, 0xffff
+	c.lui t0, 0xa
+	c.addi t0, 1
+	c.lui a2, 0x10
+	c.addi a2, -1
 done_poly_check:
 
 	c.slli a1, 3 // bump up one extra to be # of bits
@@ -855,7 +868,8 @@ pre_and_tok_done_sending_data:
 
 	VOOXDELAY
 	bnez t0, done_poly_check2
-	li a2, 0xffff
+	c.lui a2, 0x10
+	c.addi a2, -1
 done_poly_check2:
 
 
